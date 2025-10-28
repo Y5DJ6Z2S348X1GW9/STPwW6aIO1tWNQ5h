@@ -75,30 +75,19 @@ const FileHandler = {
      */
     async disguiseFileStandard(imageFile, hiddenFile, options = {}) {
         try {
-            // 读取图片文件的完整二进制数据
-            const imageBuffer = await Utils.readFileAsArrayBuffer(imageFile);
+            console.log('使用标准方法处理...');
+            console.log(`图片大小: ${imageFile.size}, 隐藏文件大小: ${hiddenFile.size}`);
             
-            // 读取要隐藏文件的完整二进制数据
-            const hiddenBuffer = await Utils.readFileAsArrayBuffer(hiddenFile);
+            // 直接使用Blob合并，避免内存问题
+            // 重要：先图片后压缩包，这样图片可以正常显示，压缩包也能正常解压
+            const disguisedBlob = new Blob([imageFile, hiddenFile], { type: imageFile.type });
             
-            // 创建新的Uint8Array来存储合并后的数据
-            const imageBytes = new Uint8Array(imageBuffer);
-            const hiddenBytes = new Uint8Array(hiddenBuffer);
+            console.log(`合并后大小: ${disguisedBlob.size}, 预期: ${imageFile.size + hiddenFile.size}`);
             
-            // 计算总大小
-            const totalSize = imageBytes.length + hiddenBytes.length;
-            
-            // 创建合并后的数组
-            const combinedBytes = new Uint8Array(totalSize);
-            
-            // 首先复制图片数据
-            combinedBytes.set(imageBytes, 0);
-            
-            // 然后追加隐藏文件数据
-            combinedBytes.set(hiddenBytes, imageBytes.length);
-            
-            // 创建Blob对象，使用图片的MIME类型
-            const disguisedBlob = new Blob([combinedBytes], { type: imageFile.type });
+            // 验证大小
+            if (disguisedBlob.size !== imageFile.size + hiddenFile.size) {
+                throw new Error(`文件大小不匹配！实际: ${disguisedBlob.size}, 预期: ${imageFile.size + hiddenFile.size}`);
+            }
             
             return disguisedBlob;
         } catch (error) {
@@ -165,19 +154,71 @@ const FileHandler = {
                 throw new Error(`隐藏文件读取失败: ${error.message}`);
             }
             
-            // 3. 合并所有块
+            // 3. 合并所有块并验证完整性
             console.log('开始合并文件...');
             if (progressCallback) progressCallback(90, '正在合并文件...');
             
             try {
+                // 使用Blob直接合并所有块
                 const disguisedBlob = new Blob(chunks, { type: imageFile.type });
                 console.log('文件合并完成，总大小:', Utils.formatFileSize(disguisedBlob.size));
                 
-                // 验证大小
+                // 验证大小（严格检查）
                 const expectedSize = imageFile.size + hiddenFile.size;
                 if (disguisedBlob.size !== expectedSize) {
-                    console.warn(`警告: 文件大小不匹配！预期: ${expectedSize}, 实际: ${disguisedBlob.size}`);
+                    const diff = Math.abs(disguisedBlob.size - expectedSize);
+                    throw new Error(`文件大小不匹配！预期: ${Utils.formatFileSize(expectedSize)}, 实际: ${Utils.formatFileSize(disguisedBlob.size)}, 差异: ${Utils.formatFileSize(diff)}`);
                 }
+                
+                // 验证数据完整性（检查前几个字节和后几个字节）
+                console.log('验证数据完整性...');
+                const verifySize = Math.min(1024, imageFile.size); // 验证前1KB
+                const verifyBuffer = await disguisedBlob.slice(0, verifySize).arrayBuffer();
+                const verifyBytes = new Uint8Array(verifyBuffer);
+                
+                // 验证图片头部（应该与原图片一致）
+                const originalImageStart = await imageFile.slice(0, verifySize).arrayBuffer();
+                const originalImageBytes = new Uint8Array(originalImageStart);
+                
+                let headerMatch = true;
+                for (let i = 0; i < verifySize; i++) {
+                    if (verifyBytes[i] !== originalImageBytes[i]) {
+                        headerMatch = false;
+                        console.error(`图片头部第 ${i} 字节不匹配: ${verifyBytes[i]} != ${originalImageBytes[i]}`);
+                        break;
+                    }
+                }
+                
+                if (!headerMatch) {
+                    throw new Error('数据完整性验证失败：图片头部损坏');
+                }
+                
+                console.log('✓ 图片头部验证通过');
+                
+                // 验证隐藏文件尾部
+                const hiddenVerifySize = Math.min(1024, hiddenFile.size);
+                const endOffset = disguisedBlob.size - hiddenVerifySize;
+                const endBuffer = await disguisedBlob.slice(endOffset).arrayBuffer();
+                const endBytes = new Uint8Array(endBuffer);
+                
+                const originalHiddenEnd = await hiddenFile.slice(-hiddenVerifySize).arrayBuffer();
+                const originalHiddenBytes = new Uint8Array(originalHiddenEnd);
+                
+                let tailMatch = true;
+                for (let i = 0; i < hiddenVerifySize; i++) {
+                    if (endBytes[i] !== originalHiddenBytes[i]) {
+                        tailMatch = false;
+                        console.error(`隐藏文件尾部第 ${i} 字节不匹配: ${endBytes[i]} != ${originalHiddenBytes[i]}`);
+                        break;
+                    }
+                }
+                
+                if (!tailMatch) {
+                    throw new Error('数据完整性验证失败：隐藏文件尾部损坏');
+                }
+                
+                console.log('✓ 隐藏文件尾部验证通过');
+                console.log('✓ 数据完整性验证全部通过！');
                 
                 if (progressCallback) progressCallback(100, '完成！');
                 

@@ -152,7 +152,18 @@
                             <div class="result-info">
                                 <p><strong>伪装图片：</strong><span id="resultFileName"></span></p>
                                 <p><strong>文件大小：</strong><span id="resultFileSize"></span></p>
-                                <p class="result-note">💡 提示：将文件扩展名改回原格式即可正常使用</p>
+                                <div class="result-note">
+                                    <p>💡 <strong>重要提示：如何恢复隐藏的文件</strong></p>
+                                    <ol style="text-align: left; margin: 10px 0; padding-left: 20px;">
+                                        <li>下载生成的伪装图片</li>
+                                        <li>找到下载的文件，<strong>右键 → 重命名</strong></li>
+                                        <li>将扩展名从 <code>.jpg</code> 改为原文件的扩展名（如 <code>.zip</code>、<code>.rar</code>、<code>.mp4</code> 等）</li>
+                                        <li>打开文件即可正常使用！</li>
+                                    </ol>
+                                    <p style="margin-top: 10px; color: #dc2626; font-weight: 600;">
+                                        ⚠️ 注意：如果改名后无法使用，可能是文件损坏，请重新伪装！
+                                    </p>
+                                </div>
                             </div>
                             <button class="btn btn-success" id="downloadBtn">
                                 <img src="assets/icons/download.png" alt="下载" class="btn-icon">
@@ -312,16 +323,42 @@
                                 使用示例
                             </h3>
                             <div class="example-box">
-                                <p><strong>示例 1：隐藏压缩包</strong></p>
-                                <p>图片：vacation.jpg + 压缩包：documents.zip</p>
-                                <p>→ 生成：vacation_disguised.jpg</p>
-                                <p>→ 恢复：将 vacation_disguised.jpg 改为 vacation_disguised.zip 即可解压</p>
+                                <p><strong>示例 1：隐藏ZIP压缩包</strong></p>
+                                <p>1️⃣ 上传图片：<code>vacation.jpg</code> (2MB)</p>
+                                <p>2️⃣ 上传压缩包：<code>documents.zip</code> (10MB)</p>
+                                <p>3️⃣ 生成伪装文件：<code>vacation_disguised.jpg</code> (12MB)</p>
+                                <p>4️⃣ <strong>恢复方法：</strong></p>
+                                <ul style="margin: 5px 0 0 20px;">
+                                    <li>Windows: 右键文件 → 重命名 → 改为 <code>.zip</code></li>
+                                    <li>然后用WinRAR、7-Zip、Windows自带解压即可打开</li>
+                                </ul>
                             </div>
                             <div class="example-box">
-                                <p><strong>示例 2：隐藏视频</strong></p>
-                                <p>图片：cover.jpg + 视频：movie.mp4</p>
-                                <p>→ 生成：cover_disguised.jpg</p>
-                                <p>→ 恢复：将 cover_disguised.jpg 改为 cover_disguised.mp4 即可播放</p>
+                                <p><strong>示例 2：隐藏RAR压缩包</strong></p>
+                                <p>1️⃣ 上传图片：<code>photo.png</code></p>
+                                <p>2️⃣ 上传压缩包：<code>files.rar</code></p>
+                                <p>3️⃣ 生成：<code>photo_disguised.png</code></p>
+                                <p>4️⃣ 恢复：改名为 <code>.rar</code>，用WinRAR打开</p>
+                            </div>
+                            <div class="example-box">
+                                <p><strong>示例 3：隐藏视频</strong></p>
+                                <p>1️⃣ 上传图片：<code>cover.jpg</code></p>
+                                <p>2️⃣ 上传视频：<code>movie.mp4</code></p>
+                                <p>3️⃣ 生成：<code>cover_disguised.jpg</code></p>
+                                <p>4️⃣ 恢复：改名为 <code>.mp4</code>，用播放器打开</p>
+                            </div>
+                            <div class="example-box" style="background: #fef2f2; border-left-color: #dc2626;">
+                                <p><strong>⚠️ 常见问题排查</strong></p>
+                                <p><strong>Q：改名后无法解压/打开？</strong></p>
+                                <p>A：可能原因：</p>
+                                <ul style="margin: 5px 0 0 20px;">
+                                    <li>扩展名改错了（必须改成原文件的扩展名）</li>
+                                    <li>文件传输过程中损坏（重新下载）</li>
+                                    <li>使用了不支持的解压软件（尝试WinRAR或7-Zip）</li>
+                                    <li>文件太大浏览器处理失败（重新生成）</li>
+                                </ul>
+                                <p style="margin-top: 10px;"><strong>Q：图片可以正常显示吗？</strong></p>
+                                <p>A：可以！伪装后的文件作为图片可以正常查看。</p>
                             </div>
                         </section>
 
@@ -385,6 +422,7 @@
     <script src="js/validation.js"></script>
     <script src="js/advancedValidation.js"></script>
     <script src="js/fileHandler.js"></script>
+    <script src="js/testIntegrity.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/batchProcessor.js"></script>
     <script src="js/enhancedFeatures.js"></script>

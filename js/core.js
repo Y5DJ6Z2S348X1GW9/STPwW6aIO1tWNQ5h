@@ -304,7 +304,29 @@ async function handleDisguise() {
         
         console.log('✓ 伪装完成，生成的文件大小:', Utils.formatFileSize(disguisedBlob.size));
         
-        UI.updateProgress('progressContainer', 95, '准备下载...');
+        // 运行完整性测试
+        console.log('开始完整性测试...');
+        UI.updateProgress('progressContainer', 93, '验证文件完整性...');
+        
+        try {
+            const testResults = await IntegrityTest.testDisguisedFile(
+                disguisedBlob, 
+                AppState.imageFile, 
+                AppState.hiddenFile
+            );
+            
+            IntegrityTest.showTestResults(testResults);
+            
+            if (!testResults.overall) {
+                console.warn('⚠️ 完整性测试未全部通过，但文件已生成');
+                UI.showToast('⚠️ 文件生成成功，但检测到潜在问题', 'warning');
+            }
+        } catch (error) {
+            console.error('完整性测试失败:', error);
+            // 测试失败不影响文件生成
+        }
+        
+        UI.updateProgress('progressContainer', 98, '准备下载...');
         await Utils.delay(100);
         
         // 生成输出文件名
