@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>功能测试 - 文件伪装工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #6366f1;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+        .test-section {
+            background: #f9fafb;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid #e5e7eb;
+        }
+        .test-section h2 {
+            color: #1f2937;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid transparent;
+        }
+        .test-item.pass {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+        .test-item.fail {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+        .test-name {
+            font-weight: 500;
+            color: #374151;
+        }
+        .test-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .test-status.pass {
+            background: #10b981;
+            color: white;
+        }
+        .test-status.fail {
+            background: #ef4444;
+            color: white;
+        }
+        .test-status.pending {
+            background: #6b7280;
+            color: white;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        .summary {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .summary h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #10b981;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 功能测试面板</h1>
+        
+        <div class="test-section">
+            <h2>📦 浏览器兼容性检查</h2>
+            <div id="compatibilityTests"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>📁 文件API测试</h2>
+            <div id="fileApiTests"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>🎨 资源加载测试</h2>
+            <div id="resourceTests"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>⚙️ JavaScript模块测试</h2>
+            <div id="moduleTests"></div>
+        </div>
+
+        <button onclick="runAllTests()">🚀 运行所有测试</button>
+
+        <div id="summary" class="summary" style="display: none;">
+            <h3>测试结果</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+            <p id="summaryText"></p>
+        </div>
+    </div>
+
+    <script>
+        const tests = {
+            compatibility: [
+                { name: 'FileReader API', test: () => typeof FileReader !== 'undefined' },
+                { name: 'Blob API', test: () => typeof Blob !== 'undefined' },
+                { name: 'ArrayBuffer支持', test: () => typeof ArrayBuffer !== 'undefined' },
+                { name: 'Uint8Array支持', test: () => typeof Uint8Array !== 'undefined' },
+                { name: 'URL.createObjectURL', test: () => typeof URL.createObjectURL === 'function' },
+                { name: 'Crypto API', test: () => typeof crypto !== 'undefined' && typeof crypto.subtle !== 'undefined' }
+            ],
+            fileApi: [
+                { name: 'File API', test: () => typeof File !== 'undefined' },
+                { name: 'FileList API', test: () => typeof FileList !== 'undefined' },
+                { name: 'DataTransfer API', test: () => typeof DataTransfer !== 'undefined' },
+                { name: 'Canvas API', test: () => typeof HTMLCanvasElement !== 'undefined' },
+                { name: 'Image加载', test: () => typeof Image !== 'undefined' }
+            ],
+            resources: [
+                { name: 'CSS主样式', test: () => checkResource('css/main.css') },
+                { name: 'CSS布局', test: () => checkResource('css/layout.css') },
+                { name: 'CSS组件', test: () => checkResource('css/components.css') },
+                { name: 'CSS动画', test: () => checkResource('css/animations.css') },
+                { name: 'CSS响应式', test: () => checkResource('css/responsive.css') }
+            ],
+            modules: [
+                { name: 'Utils模块', test: () => typeof Utils !== 'undefined' },
+                { name: 'Validation模块', test: () => typeof Validation !== 'undefined' },
+                { name: 'FileHandler模块', test: () => typeof FileHandler !== 'undefined' },
+                { name: 'UI模块', test: () => typeof UI !== 'undefined' },
+                { name: 'BatchProcessor模块', test: () => typeof BatchProcessor !== 'undefined' }
+            ]
+        };
+
+        function checkResource(url) {
+            return new Promise((resolve) => {
+                fetch(url)
+                    .then(response => resolve(response.ok))
+                    .catch(() => resolve(false));
+            });
+        }
+
+        async function runTests(category, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            const results = [];
+            
+            for (const test of tests[category]) {
+                const item = document.createElement('div');
+                item.className = 'test-item';
+                
+                const testName = document.createElement('span');
+                testName.className = 'test-name';
+                testName.textContent = test.name;
+                
+                const status = document.createElement('span');
+                status.className = 'test-status pending';
+                status.textContent = '测试中...';
+                
+                item.appendChild(testName);
+                item.appendChild(status);
+                container.appendChild(item);
+                
+                // 运行测试
+                await new Promise(resolve => setTimeout(resolve, 100));
+                
+                let passed = false;
+                try {
+                    const result = test.test();
+                    passed = result instanceof Promise ? await result : result;
+                } catch (error) {
+                    console.error(`测试 ${test.name} 失败:`, error);
+                    passed = false;
+                }
+                
+                item.className = `test-item ${passed ? 'pass' : 'fail'}`;
+                status.className = `test-status ${passed ? 'pass' : 'fail'}`;
+                status.textContent = passed ? '✓ 通过' : '✗ 失败';
+                
+                results.push(passed);
+            }
+            
+            return results;
+        }
+
+        async function runAllTests() {
+            const button = event.target;
+            button.disabled = true;
+            button.textContent = '测试进行中...';
+            
+            const allResults = [];
+            
+            // 运行所有类别的测试
+            allResults.push(...await runTests('compatibility', 'compatibilityTests'));
+            allResults.push(...await runTests('fileApi', 'fileApiTests'));
+            allResults.push(...await runTests('resources', 'resourceTests'));
+            allResults.push(...await runTests('modules', 'moduleTests'));
+            
+            // 显示总结
+            const passCount = allResults.filter(r => r).length;
+            const totalCount = allResults.length;
+            const percentage = Math.round((passCount / totalCount) * 100);
+            
+            const summaryDiv = document.getElementById('summary');
+            const progressFill = document.getElementById('progressFill');
+            const summaryText = document.getElementById('summaryText');
+            
+            summaryDiv.style.display = 'block';
+            progressFill.style.width = percentage + '%';
+            progressFill.textContent = percentage + '%';
+            
+            if (percentage === 100) {
+                summaryText.innerHTML = `
+                    🎉 太棒了！所有测试都通过了！<br>
+                    <strong>${passCount}/${totalCount}</strong> 项测试成功<br>
+                    您的浏览器完全支持文件伪装工具的所有功能！
+                `;
+            } else if (percentage >= 80) {
+                summaryText.innerHTML = `
+                    ✅ 很好！大部分测试都通过了！<br>
+                    <strong>${passCount}/${totalCount}</strong> 项测试成功<br>
+                    工具可以正常使用，但某些高级功能可能受限。
+                `;
+            } else {
+                summaryText.innerHTML = `
+                    ⚠️ 注意！部分测试未通过。<br>
+                    <strong>${passCount}/${totalCount}</strong> 项测试成功<br>
+                    建议使用最新版本的Chrome、Firefox或Edge浏览器。
+                `;
+            }
+            
+            button.disabled = false;
+            button.textContent = '🔄 重新测试';
+            
+            // 滚动到结果
+            summaryDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 页面加载时自动运行测试
+        window.addEventListener('load', () => {
+            setTimeout(runAllTests, 500);
+        });
+    </script>
+</body>
+</html>
+

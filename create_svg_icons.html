@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成SVG图标备用方案</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #6366f1;
+            text-align: center;
+        }
+        button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 20px 0;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f9ff;
+            border-left: 4px solid #3b82f6;
+            border-radius: 4px;
+        }
+        .success {
+            background: #f0fdf4;
+            border-left-color: #10b981;
+        }
+        .icon-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .icon-item {
+            text-align: center;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+        .icon-item img {
+            width: 48px;
+            height: 48px;
+        }
+        .icon-name {
+            font-size: 11px;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 SVG图标生成器</h1>
+        <p style="text-align: center; color: #6b7280;">
+            如果Python脚本无法运行，请使用此备用方案生成SVG图标
+        </p>
+        
+        <button onclick="generateAllIcons()">生成所有SVG图标</button>
+        
+        <div id="status"></div>
+        <div id="iconPreview" class="icon-preview"></div>
+    </div>
+
+    <script>
+        const SVG_ICONS = {
+            'logo.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="40" fill="url(#grad1)"/>
+                <polygon points="50,20 60,45 85,45 65,60 75,85 50,70 25,85 35,60 15,45 40,45" fill="#fff"/>
+                <defs><linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#6366f1;stop-opacity:1"/>
+                <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:1"/>
+                </linearGradient></defs>
+            </svg>`,
+            
+            'disguise.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="50" cy="50" rx="40" ry="25" fill="#6366f1" stroke="#4f46e5" stroke-width="2"/>
+                <circle cx="35" cy="45" r="8" fill="#fff"/>
+                <circle cx="65" cy="45" r="8" fill="#fff"/>
+            </svg>`,
+            
+            'batch.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20" y="30" width="45" height="55" rx="3" fill="#6366f1" stroke="#4f46e5" stroke-width="2"/>
+                <rect x="30" y="40" width="45" height="55" rx="3" fill="#818cf8" stroke="#4f46e5" stroke-width="2"/>
+            </svg>`,
+            
+            'info.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="40" fill="#6366f1" stroke="#4f46e5" stroke-width="3"/>
+                <circle cx="50" cy="35" r="5" fill="#fff"/>
+                <rect x="45" y="45" width="10" height="30" rx="2" fill="#fff"/>
+            </svg>`,
+            
+            'image-upload.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="15" y="20" width="70" height="55" rx="3" fill="#fff" stroke="#9ca3af" stroke-width="2"/>
+                <polygon points="20,65 35,45 50,60 65,35 80,65" fill="#6366f1"/>
+                <circle cx="70" cy="35" r="8" fill="#fbbf24"/>
+                <polygon points="50,75 40,85 60,85" fill="#10b981"/>
+            </svg>`,
+            
+            'file-upload.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="25" y="15" width="50" height="55" rx="3" fill="#fff" stroke="#9ca3af" stroke-width="2"/>
+                <path d="M60 15 L75 15 L75 30 L60 30 Z" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+                <line x1="35" y1="35" x2="65" y2="35" stroke="#9ca3af" stroke-width="2"/>
+                <line x1="35" y1="45" x2="65" y2="45" stroke="#9ca3af" stroke-width="2"/>
+                <polygon points="50,75 40,85 60,85" fill="#10b981"/>
+            </svg>`,
+            
+            'folder.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20 30 L40 30 L45 40 L80 40 L80 75 L20 75 Z" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+            </svg>`,
+            
+            'magic.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="50,15 40,45 50,45 35,85 60,50 50,50 65,15" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+            </svg>`,
+            
+            'reset.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path d="M50 20 A30 30 0 1 1 35 75" fill="none" stroke="#6b7280" stroke-width="6" stroke-linecap="round"/>
+                <polygon points="35,75 25,85 45,85" fill="#6b7280"/>
+            </svg>`,
+            
+            'download.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="45" y="20" width="10" height="35" fill="#10b981"/>
+                <polygon points="30,55 50,70 70,55" fill="#10b981"/>
+                <line x1="25" y1="80" x2="75" y2="80" stroke="#10b981" stroke-width="8" stroke-linecap="round"/>
+            </svg>`,
+            
+            'success.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="40" fill="#10b981" stroke="#059669" stroke-width="3"/>
+                <polyline points="30,50 45,65 70,35" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`,
+            
+            'close.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <line x1="30" y1="30" x2="70" y2="70" stroke="#ef4444" stroke-width="8" stroke-linecap="round"/>
+                <line x1="70" y1="30" x2="30" y2="70" stroke="#ef4444" stroke-width="8" stroke-linecap="round"/>
+            </svg>`,
+            
+            'file.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="25" y="15" width="50" height="70" rx="3" fill="#fff" stroke="#9ca3af" stroke-width="2"/>
+                <path d="M60 15 L75 15 L75 30 L60 30 Z" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+                <line x1="35" y1="40" x2="65" y2="40" stroke="#9ca3af" stroke-width="2"/>
+                <line x1="35" y1="50" x2="65" y2="50" stroke="#9ca3af" stroke-width="2"/>
+                <line x1="35" y1="60" x2="65" y2="60" stroke="#9ca3af" stroke-width="2"/>
+            </svg>`,
+            
+            'video.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="20" width="80" height="60" rx="5" fill="#6366f1" stroke="#4f46e5" stroke-width="3"/>
+                <polygon points="40,35 65,50 40,65" fill="#fff"/>
+            </svg>`,
+            
+            'archive.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="25" y="15" width="50" height="70" rx="3" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+                <line x1="50" y1="15" x2="50" y2="85" stroke="#b45309" stroke-width="4"/>
+                <rect x="44" y="20" width="12" height="8" fill="#78350f"/>
+                <rect x="44" y="35" width="12" height="8" fill="#78350f"/>
+                <rect x="44" y="50" width="12" height="8" fill="#78350f"/>
+            </svg>`,
+            
+            'plus.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20" y="45" width="60" height="10" rx="2" fill="#9ca3af"/>
+                <rect x="45" y="20" width="10" height="60" rx="2" fill="#9ca3af"/>
+            </svg>`,
+            
+            'images.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="15" y="15" width="50" height="50" rx="3" fill="#6366f1" stroke="#4f46e5" stroke-width="2"/>
+                <rect x="25" y="25" width="50" height="50" rx="3" fill="#818cf8" stroke="#4f46e5" stroke-width="2"/>
+                <polygon points="30,65 40,50 50,60 60,45 70,65" fill="#fff" opacity="0.8"/>
+            </svg>`,
+            
+            'files.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="15" y="15" width="40" height="50" rx="3" fill="#fff" stroke="#9ca3af" stroke-width="2"/>
+                <rect x="25" y="25" width="40" height="50" rx="3" fill="#fff" stroke="#9ca3af" stroke-width="2"/>
+                <rect x="35" y="35" width="40" height="50" rx="3" fill="#fff" stroke="#9ca3af" stroke-width="2"/>
+            </svg>`,
+            
+            'question.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="40" fill="#6366f1" stroke="#4f46e5" stroke-width="3"/>
+                <path d="M40 40 Q50 30 60 40 Q65 45 60 50 L50 62" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="50" cy="75" r="4" fill="#fff"/>
+            </svg>`,
+            
+            'steps.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="30" cy="25" r="12" fill="#6366f1" stroke="#4f46e5" stroke-width="2"/>
+                <circle cx="50" cy="50" r="12" fill="#6366f1" stroke="#4f46e5" stroke-width="2"/>
+                <circle cx="70" cy="75" r="12" fill="#6366f1" stroke="#4f46e5" stroke-width="2"/>
+                <line x1="30" y1="25" x2="50" y2="50" stroke="#9ca3af" stroke-width="3"/>
+                <line x1="50" y1="50" x2="70" y2="75" stroke="#9ca3af" stroke-width="3"/>
+            </svg>`,
+            
+            'support.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20" y="25" width="15" height="15" rx="2" fill="#fff" stroke="#6366f1" stroke-width="2"/>
+                <polyline points="23,32 27,36 36,27" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+                <rect x="20" y="45" width="15" height="15" rx="2" fill="#fff" stroke="#6366f1" stroke-width="2"/>
+                <polyline points="23,52 27,56 36,47" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+                <rect x="20" y="65" width="15" height="15" rx="2" fill="#fff" stroke="#6366f1" stroke-width="2"/>
+                <polyline points="23,72 27,76 36,67" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+            </svg>`,
+            
+            'tips.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="40" r="20" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+                <rect x="42" y="60" width="16" height="20" rx="2" fill="#6b7280" stroke="#4b5563" stroke-width="2"/>
+                <line x1="35" y1="20" x2="30" y2="15" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+                <line x1="65" y1="20" x2="70" y2="15" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+            </svg>`,
+            
+            'example.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20" y="15" width="60" height="70" rx="3" fill="#fff" stroke="#6366f1" stroke-width="3"/>
+                <line x1="30" y1="30" x2="60" y2="30" stroke="#6366f1" stroke-width="2"/>
+                <line x1="30" y1="45" x2="55" y2="45" stroke="#6366f1" stroke-width="2"/>
+                <line x1="30" y1="60" x2="60" y2="60" stroke="#6366f1" stroke-width="2"/>
+                <line x1="30" y1="75" x2="50" y2="75" stroke="#6366f1" stroke-width="2"/>
+            </svg>`,
+            
+            'tech.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="12" fill="#fff" stroke="#6366f1" stroke-width="2"/>
+                <path d="M50 20 L60 35 L50 38 L60 50 L50 62 L60 65 L50 80 L40 65 L50 62 L40 50 L50 38 L40 35 Z" fill="#6366f1" stroke="#4f46e5" stroke-width="2"/>
+            </svg>`,
+            
+            'pair.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="30" cy="50" r="15" fill="none" stroke="#6366f1" stroke-width="6"/>
+                <circle cx="70" cy="50" r="15" fill="none" stroke="#8b5cf6" stroke-width="6"/>
+                <line x1="42" y1="50" x2="58" y2="50" stroke="#6366f1" stroke-width="6" stroke-linecap="round"/>
+            </svg>`,
+            
+            'warning.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="50,15 15,85 85,85" fill="#f59e0b" stroke="#d97706" stroke-width="3"/>
+                <rect x="47" y="35" width="6" height="25" fill="#fff"/>
+                <circle cx="50" cy="72" r="4" fill="#fff"/>
+            </svg>`,
+            
+            'error.svg': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="40" fill="#ef4444" stroke="#dc2626" stroke-width="3"/>
+                <line x1="35" y1="35" x2="65" y2="65" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+                <line x1="65" y1="35" x2="35" y2="65" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+            </svg>`
+        };
+
+        async function generateAllIcons() {
+            const statusDiv = document.getElementById('status');
+            const previewDiv = document.getElementById('iconPreview');
+            
+            statusDiv.innerHTML = '<p>正在生成图标...</p>';
+            previewDiv.innerHTML = '';
+            
+            let successCount = 0;
+            let failCount = 0;
+            
+            for (const [filename, svgContent] of Object.entries(SVG_ICONS)) {
+                try {
+                    // 创建SVG Blob
+                    const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+                    
+                    // 转换为PNG
+                    const pngFilename = filename.replace('.svg', '.png');
+                    await convertSvgToPng(svgContent, pngFilename);
+                    
+                    // 显示预览
+                    const iconItem = document.createElement('div');
+                    iconItem.className = 'icon-item';
+                    iconItem.innerHTML = `
+                        ${svgContent}
+                        <div class="icon-name">${pngFilename}</div>
+                    `;
+                    previewDiv.appendChild(iconItem);
+                    
+                    successCount++;
+                } catch (error) {
+                    console.error(`生成 ${filename} 失败:`, error);
+                    failCount++;
+                }
+            }
+            
+            statusDiv.innerHTML = `
+                <p class="success">
+                    ✅ 生成完成！<br>
+                    成功: ${successCount} 个<br>
+                    失败: ${failCount} 个<br>
+                    <br>
+                    图标已保存到 assets/icons/ 目录
+                </p>
+            `;
+        }
+
+        async function convertSvgToPng(svgContent, filename) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                canvas.width = 256;
+                canvas.height = 256;
+                
+                img.onload = () => {
+                    ctx.drawImage(img, 0, 0, 256, 256);
+                    canvas.toBlob(blob => {
+                        // 创建下载链接
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = filename;
+                        link.click();
+                        URL.revokeObjectURL(url);
+                        resolve();
+                    }, 'image/png');
+                };
+                
+                img.onerror = reject;
+                
+                const svgBlob = new Blob([svgContent], { type: 'image/svg+xml' });
+                const url = URL.createObjectURL(svgBlob);
+                img.src = url;
+            });
+        }
+    </script>
+</body>
+</html>
+
