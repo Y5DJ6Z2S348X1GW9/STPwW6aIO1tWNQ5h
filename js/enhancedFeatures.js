@@ -83,19 +83,33 @@ const EnhancedFeatures = {
         // 监听文件输入，检查大小
         const checkFileSize = (file) => {
             const largeSizeThreshold = 500 * 1024 * 1024; // 500MB
-            const veryLargeSizeThreshold = 1024 * 1024 * 1024; // 1GB
+            const veryLargeSizeThreshold = 2 * 1024 * 1024 * 1024; // 2GB
+            const extremeLargeSizeThreshold = 4 * 1024 * 1024 * 1024; // 4GB
 
-            if (file.size > veryLargeSizeThreshold) {
-                UI.showToast(`文件很大 (${Utils.formatFileSize(file.size)})，处理可能需要较长时间`, 'warning');
+            if (file.size > extremeLargeSizeThreshold) {
+                UI.showToast(`⚠️ 文件超大 (${Utils.formatFileSize(file.size)})！建议使用专业工具处理`, 'warning');
+                console.warn('文件可能超出浏览器处理能力');
+            } else if (file.size > veryLargeSizeThreshold) {
+                UI.showToast(`⚠️ 文件很大 (${Utils.formatFileSize(file.size)})，将使用流式处理，请耐心等待`, 'warning');
             } else if (file.size > largeSizeThreshold) {
-                UI.showToast(`文件较大 (${Utils.formatFileSize(file.size)})，请耐心等待`, 'info');
+                UI.showToast(`💡 文件较大 (${Utils.formatFileSize(file.size)})，处理中请勿关闭页面`, 'info');
             }
         };
 
-        // 为文件输入添加监听
+        // 为所有文件输入添加监听
         const fileInput = document.getElementById('fileInput');
+        const imageInput = document.getElementById('imageInput');
+        
         if (fileInput) {
             fileInput.addEventListener('change', (e) => {
+                if (e.target.files[0]) {
+                    checkFileSize(e.target.files[0]);
+                }
+            });
+        }
+        
+        if (imageInput) {
+            imageInput.addEventListener('change', (e) => {
                 if (e.target.files[0]) {
                     checkFileSize(e.target.files[0]);
                 }

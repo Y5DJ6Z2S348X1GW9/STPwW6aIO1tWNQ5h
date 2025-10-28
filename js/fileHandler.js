@@ -4,14 +4,48 @@
  */
 
 const FileHandler = {
+    // 大文件阈值 (500MB)
+    LARGE_FILE_THRESHOLD: 500 * 1024 * 1024,
+    
     /**
-     * 伪装文件 - 核心功能
+     * 伪装文件 - 核心功能（自动选择最佳方法）
      * @param {File} imageFile - 图片文件
      * @param {File} hiddenFile - 要隐藏的文件
      * @param {Object} options - 选项
      * @returns {Promise<Blob>} 伪装后的文件Blob
      */
     async disguiseFile(imageFile, hiddenFile, options = {}) {
+        try {
+            const totalSize = imageFile.size + hiddenFile.size;
+            
+            // 检查文件大小，选择合适的处理方法
+            if (totalSize > this.LARGE_FILE_THRESHOLD) {
+                console.log('检测到大文件，使用流式处理...');
+                return await this.disguiseFileStreaming(imageFile, hiddenFile, options);
+            } else {
+                console.log('使用标准处理方法...');
+                return await this.disguiseFileStandard(imageFile, hiddenFile, options);
+            }
+        } catch (error) {
+            console.error('文件伪装失败:', error);
+            
+            // 提供更友好的错误信息
+            if (error.name === 'QuotaExceededError' || error.message.includes('memory')) {
+                throw new Error('文件太大，浏览器内存不足。建议：1) 使用更小的文件 2) 尝试其他浏览器 3) 增加浏览器内存限制');
+            }
+            
+            throw new Error(`文件伪装失败: ${error.message || '未知错误'}`);
+        }
+    },
+
+    /**
+     * 标准伪装方法（适用于小文件）
+     * @param {File} imageFile - 图片文件
+     * @param {File} hiddenFile - 要隐藏的文件
+     * @param {Object} options - 选项
+     * @returns {Promise<Blob>} 伪装后的文件Blob
+     */
+    async disguiseFileStandard(imageFile, hiddenFile, options = {}) {
         try {
             // 读取图片文件的完整二进制数据
             const imageBuffer = await Utils.readFileAsArrayBuffer(imageFile);
@@ -40,9 +74,77 @@ const FileHandler = {
             
             return disguisedBlob;
         } catch (error) {
-            console.error('文件伪装失败:', error);
-            throw new Error(`文件伪装失败: ${error.message}`);
+            throw error;
         }
+    },
+
+    /**
+     * 流式伪装方法（适用于大文件）
+     * @param {File} imageFile - 图片文件
+     * @param {File} hiddenFile - 要隐藏的文件
+     * @param {Object} options - 选项
+     * @returns {Promise<Blob>} 伪装后的文件Blob
+     */
+    async disguiseFileStreaming(imageFile, hiddenFile, options = {}) {
+        try {
+            const progressCallback = options.progressCallback;
+            
+            // 使用分块读取，避免内存溢出
+            const chunkSize = 10 * 1024 * 1024; // 10MB 每块
+            const chunks = [];
+            
+            // 1. 读取图片文件（分块）
+            if (progressCallback) progressCallback(10, '正在读取图片文件...');
+            const imageChunks = await this.readFileInChunks(imageFile, chunkSize);
+            chunks.push(...imageChunks);
+            
+            // 2. 读取隐藏文件（分块）
+            if (progressCallback) progressCallback(50, '正在读取隐藏文件...');
+            const hiddenChunks = await this.readFileInChunks(hiddenFile, chunkSize);
+            chunks.push(...hiddenChunks);
+            
+            // 3. 合并所有块
+            if (progressCallback) progressCallback(90, '正在合并文件...');
+            const disguisedBlob = new Blob(chunks, { type: imageFile.type });
+            
+            if (progressCallback) progressCallback(100, '完成！');
+            
+            return disguisedBlob;
+        } catch (error) {
+            throw error;
+        }
+    },
+
+    /**
+     * 分块读取文件
+     * @param {File} file - 文件对象
+     * @param {number} chunkSize - 块大小
+     * @returns {Promise<Array<Uint8Array>>} 文件块数组
+     */
+    async readFileInChunks(file, chunkSize) {
+        const chunks = [];
+        let offset = 0;
+        
+        while (offset < file.size) {
+            const end = Math.min(offset + chunkSize, file.size);
+            const chunk = file.slice(offset, end);
+            
+            // 读取这一块
+            const buffer = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(chunk);
+            });
+            
+            chunks.push(new Uint8Array(buffer));
+            offset = end;
+            
+            // 释放一下线程，避免阻塞UI
+            await new Promise(resolve => setTimeout(resolve, 0));
+        }
+        
+        return chunks;
     },
 
     /**

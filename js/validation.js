@@ -43,6 +43,12 @@ const Validation = {
             return { valid: false, error: '文件为空' };
         }
 
+        // 警告超大文件（仅警告，不阻止）
+        const veryLargeSize = 2 * 1024 * 1024 * 1024; // 2GB
+        if (file.size > veryLargeSize) {
+            console.warn(`文件很大 (${Utils.formatFileSize(file.size)})，处理可能需要较长时间`);
+        }
+
         return { valid: true, error: null };
     },
 

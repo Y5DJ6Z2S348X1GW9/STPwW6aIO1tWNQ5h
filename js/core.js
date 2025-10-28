@@ -287,10 +287,15 @@ async function handleDisguise() {
         
         UI.updateProgress('progressContainer', 70, '合并文件数据...');
         
-        // 执行伪装
+        // 执行伪装（带进度回调）
         const disguisedBlob = await FileHandler.disguiseFile(
             AppState.imageFile,
-            AppState.hiddenFile
+            AppState.hiddenFile,
+            {
+                progressCallback: (percentage, message) => {
+                    UI.updateProgress('progressContainer', 70 + (percentage * 0.2), message);
+                }
+            }
         );
         
         UI.updateProgress('progressContainer', 90, '生成伪装文件...');
