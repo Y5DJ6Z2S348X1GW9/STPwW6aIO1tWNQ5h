@@ -141,16 +141,59 @@ const Utils = {
     },
 
     /**
-     * 读取文件为ArrayBuffer
+     * 读取文件为ArrayBuffer（带超时和错误处理）
      * @param {File} file - 文件对象
+     * @param {number} timeout - 超时时间（毫秒）
      * @returns {Promise<ArrayBuffer>} ArrayBuffer
      */
-    readFileAsArrayBuffer(file) {
+    readFileAsArrayBuffer(file, timeout = 60000) {
         return new Promise((resolve, reject) => {
+            if (!file) {
+                reject(new Error('文件对象为空'));
+                return;
+            }
+            
+            if (file.size === 0) {
+                reject(new Error('文件大小为0'));
+                return;
+            }
+            
             const reader = new FileReader();
-            reader.onload = e => resolve(e.target.result);
-            reader.onerror = reject;
-            reader.readAsArrayBuffer(file);
+            let timeoutId;
+            
+            reader.onload = (e) => {
+                clearTimeout(timeoutId);
+                if (e.target.result) {
+                    resolve(e.target.result);
+                } else {
+                    reject(new Error('读取结果为空'));
+                }
+            };
+            
+            reader.onerror = (e) => {
+                clearTimeout(timeoutId);
+                const error = reader.error || new Error('文件读取失败');
+                console.error('FileReader error:', error);
+                reject(error);
+            };
+            
+            reader.onabort = () => {
+                clearTimeout(timeoutId);
+                reject(new Error('文件读取被中止'));
+            };
+            
+            // 设置超时
+            timeoutId = setTimeout(() => {
+                reader.abort();
+                reject(new Error(`文件读取超时 (${timeout}ms)`));
+            }, timeout);
+            
+            try {
+                reader.readAsArrayBuffer(file);
+            } catch (error) {
+                clearTimeout(timeoutId);
+                reject(error);
+            }
         });
     },
 

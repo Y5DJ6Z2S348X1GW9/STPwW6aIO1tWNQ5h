@@ -272,20 +272,22 @@ async function handleDisguise() {
     }
     
     try {
+        console.log('=== 开始伪装处理 ===');
+        console.log('图片:', AppState.imageFile.name, Utils.formatFileSize(AppState.imageFile.size));
+        console.log('文件:', AppState.hiddenFile.name, Utils.formatFileSize(AppState.hiddenFile.size));
+        
         // 禁用按钮
         UI.setButtonEnabled('disguiseBtn', false);
         UI.setButtonEnabled('resetBtn', false);
         
         // 显示进度
         UI.showProgress('progressContainer');
-        UI.updateProgress('progressContainer', 20, '读取图片文件...');
+        UI.updateProgress('progressContainer', 10, '准备处理文件...');
         
         await Utils.delay(100);
         
-        UI.updateProgress('progressContainer', 50, '读取隐藏文件...');
+        UI.updateProgress('progressContainer', 20, '初始化...');
         await Utils.delay(100);
-        
-        UI.updateProgress('progressContainer', 70, '合并文件数据...');
         
         // 执行伪装（带进度回调）
         const disguisedBlob = await FileHandler.disguiseFile(
@@ -293,12 +295,16 @@ async function handleDisguise() {
             AppState.hiddenFile,
             {
                 progressCallback: (percentage, message) => {
-                    UI.updateProgress('progressContainer', 70 + (percentage * 0.2), message);
+                    // 将进度映射到20-90%区间
+                    const mappedPercentage = 20 + (percentage * 0.7);
+                    UI.updateProgress('progressContainer', mappedPercentage, message || '处理中...');
                 }
             }
         );
         
-        UI.updateProgress('progressContainer', 90, '生成伪装文件...');
+        console.log('✓ 伪装完成，生成的文件大小:', Utils.formatFileSize(disguisedBlob.size));
+        
+        UI.updateProgress('progressContainer', 95, '准备下载...');
         await Utils.delay(100);
         
         // 生成输出文件名

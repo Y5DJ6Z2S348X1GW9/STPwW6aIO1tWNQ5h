@@ -15,26 +15,54 @@ const FileHandler = {
      * @returns {Promise<Blob>} 伪装后的文件Blob
      */
     async disguiseFile(imageFile, hiddenFile, options = {}) {
+        // 验证输入
+        if (!imageFile || !hiddenFile) {
+            throw new Error('图片文件和隐藏文件都不能为空');
+        }
+        
+        if (imageFile.size === 0 || hiddenFile.size === 0) {
+            throw new Error('文件大小不能为0');
+        }
+        
         try {
             const totalSize = imageFile.size + hiddenFile.size;
+            console.log(`总文件大小: ${Utils.formatFileSize(totalSize)}`);
             
             // 检查文件大小，选择合适的处理方法
+            // 强制对所有大文件使用流式处理
             if (totalSize > this.LARGE_FILE_THRESHOLD) {
-                console.log('检测到大文件，使用流式处理...');
+                console.log('✓ 检测到大文件，使用流式处理方法');
+                console.log(`  图片: ${Utils.formatFileSize(imageFile.size)}`);
+                console.log(`  隐藏: ${Utils.formatFileSize(hiddenFile.size)}`);
                 return await this.disguiseFileStreaming(imageFile, hiddenFile, options);
             } else {
-                console.log('使用标准处理方法...');
+                console.log('✓ 使用标准处理方法');
                 return await this.disguiseFileStandard(imageFile, hiddenFile, options);
             }
         } catch (error) {
-            console.error('文件伪装失败:', error);
+            console.error('✗ 文件伪装失败:', error);
+            console.error('错误详情:', {
+                name: error.name,
+                message: error.message,
+                stack: error.stack
+            });
             
-            // 提供更友好的错误信息
-            if (error.name === 'QuotaExceededError' || error.message.includes('memory')) {
-                throw new Error('文件太大，浏览器内存不足。建议：1) 使用更小的文件 2) 尝试其他浏览器 3) 增加浏览器内存限制');
+            // 提供更友好和详细的错误信息
+            let errorMessage = '文件伪装失败';
+            
+            if (error.name === 'QuotaExceededError') {
+                errorMessage = '浏览器内存不足！建议：\n1) 关闭其他标签页释放内存\n2) 重启浏览器\n3) 尝试Chrome或Edge浏览器\n4) 使用更小的文件';
+            } else if (error.message.includes('memory') || error.message.includes('Memory')) {
+                errorMessage = '内存不足！文件太大，浏览器无法处理。\n建议使用专业的文件合并工具。';
+            } else if (error.message.includes('读取') || error.message.includes('FileReader')) {
+                errorMessage = `文件读取失败: ${error.message}\n可能原因：\n1) 文件被占用或锁定\n2) 磁盘读取错误\n3) 浏览器权限不足`;
+            } else if (error.message.includes('超时')) {
+                errorMessage = '文件读取超时！文件太大或磁盘读取速度慢。\n建议：\n1) 尝试更小的文件\n2) 检查磁盘健康状态\n3) 使用SSD存储';
+            } else {
+                errorMessage = `${errorMessage}: ${error.message || '未知错误'}`;
             }
             
-            throw new Error(`文件伪装失败: ${error.message || '未知错误'}`);
+            throw new Error(errorMessage);
         }
     },
 
@@ -89,28 +117,78 @@ const FileHandler = {
         try {
             const progressCallback = options.progressCallback;
             
-            // 使用分块读取，避免内存溢出
-            const chunkSize = 10 * 1024 * 1024; // 10MB 每块
+            console.log('=== 开始流式伪装处理 ===');
+            console.log('图片文件:', imageFile.name, Utils.formatFileSize(imageFile.size));
+            console.log('隐藏文件:', hiddenFile.name, Utils.formatFileSize(hiddenFile.size));
+            
+            // 根据文件大小动态调整块大小
+            const totalSize = imageFile.size + hiddenFile.size;
+            let chunkSize;
+            
+            if (totalSize > 10 * 1024 * 1024 * 1024) { // >10GB
+                chunkSize = 50 * 1024 * 1024; // 50MB
+            } else if (totalSize > 5 * 1024 * 1024 * 1024) { // >5GB
+                chunkSize = 30 * 1024 * 1024; // 30MB
+            } else if (totalSize > 2 * 1024 * 1024 * 1024) { // >2GB
+                chunkSize = 20 * 1024 * 1024; // 20MB
+            } else {
+                chunkSize = 10 * 1024 * 1024; // 10MB
+            }
+            
+            console.log('使用块大小:', Utils.formatFileSize(chunkSize));
+            
             const chunks = [];
             
             // 1. 读取图片文件（分块）
+            console.log('开始读取图片文件...');
             if (progressCallback) progressCallback(10, '正在读取图片文件...');
-            const imageChunks = await this.readFileInChunks(imageFile, chunkSize);
-            chunks.push(...imageChunks);
+            
+            try {
+                const imageChunks = await this.readFileInChunks(imageFile, chunkSize);
+                console.log(`图片文件读取完成: ${imageChunks.length} 个块`);
+                chunks.push(...imageChunks);
+            } catch (error) {
+                console.error('图片文件读取失败:', error);
+                throw new Error(`图片文件读取失败: ${error.message}`);
+            }
             
             // 2. 读取隐藏文件（分块）
+            console.log('开始读取隐藏文件...');
             if (progressCallback) progressCallback(50, '正在读取隐藏文件...');
-            const hiddenChunks = await this.readFileInChunks(hiddenFile, chunkSize);
-            chunks.push(...hiddenChunks);
+            
+            try {
+                const hiddenChunks = await this.readFileInChunks(hiddenFile, chunkSize);
+                console.log(`隐藏文件读取完成: ${hiddenChunks.length} 个块`);
+                chunks.push(...hiddenChunks);
+            } catch (error) {
+                console.error('隐藏文件读取失败:', error);
+                throw new Error(`隐藏文件读取失败: ${error.message}`);
+            }
             
             // 3. 合并所有块
+            console.log('开始合并文件...');
             if (progressCallback) progressCallback(90, '正在合并文件...');
-            const disguisedBlob = new Blob(chunks, { type: imageFile.type });
             
-            if (progressCallback) progressCallback(100, '完成！');
-            
-            return disguisedBlob;
+            try {
+                const disguisedBlob = new Blob(chunks, { type: imageFile.type });
+                console.log('文件合并完成，总大小:', Utils.formatFileSize(disguisedBlob.size));
+                
+                // 验证大小
+                const expectedSize = imageFile.size + hiddenFile.size;
+                if (disguisedBlob.size !== expectedSize) {
+                    console.warn(`警告: 文件大小不匹配！预期: ${expectedSize}, 实际: ${disguisedBlob.size}`);
+                }
+                
+                if (progressCallback) progressCallback(100, '完成！');
+                
+                console.log('=== 流式伪装处理完成 ===');
+                return disguisedBlob;
+            } catch (error) {
+                console.error('文件合并失败:', error);
+                throw new Error(`文件合并失败: ${error.message}`);
+            }
         } catch (error) {
+            console.error('流式伪装失败:', error);
             throw error;
         }
     },
@@ -124,26 +202,79 @@ const FileHandler = {
     async readFileInChunks(file, chunkSize) {
         const chunks = [];
         let offset = 0;
+        const totalChunks = Math.ceil(file.size / chunkSize);
+        let currentChunk = 0;
+        
+        console.log(`开始分块读取: ${file.name}, 总大小: ${Utils.formatFileSize(file.size)}, 分为 ${totalChunks} 块`);
         
         while (offset < file.size) {
+            currentChunk++;
             const end = Math.min(offset + chunkSize, file.size);
             const chunk = file.slice(offset, end);
             
-            // 读取这一块
-            const buffer = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => resolve(e.target.result);
-                reader.onerror = reject;
-                reader.readAsArrayBuffer(chunk);
-            });
+            console.log(`读取块 ${currentChunk}/${totalChunks}: ${offset} - ${end}`);
             
-            chunks.push(new Uint8Array(buffer));
-            offset = end;
+            // 读取这一块（带重试机制）
+            let retries = 3;
+            let buffer = null;
             
-            // 释放一下线程，避免阻塞UI
-            await new Promise(resolve => setTimeout(resolve, 0));
+            while (retries > 0 && !buffer) {
+                try {
+                    buffer = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        
+                        reader.onload = (e) => {
+                            if (e.target.result) {
+                                resolve(e.target.result);
+                            } else {
+                                reject(new Error('读取结果为空'));
+                            }
+                        };
+                        
+                        reader.onerror = (e) => {
+                            console.error('FileReader错误:', e);
+                            reject(new Error(`文件读取失败: ${reader.error?.message || '未知错误'}`));
+                        };
+                        
+                        reader.onabort = () => {
+                            reject(new Error('文件读取被中止'));
+                        };
+                        
+                        // 设置超时（30秒）
+                        const timeout = setTimeout(() => {
+                            reader.abort();
+                            reject(new Error('文件读取超时'));
+                        }, 30000);
+                        
+                        reader.onloadend = () => {
+                            clearTimeout(timeout);
+                        };
+                        
+                        reader.readAsArrayBuffer(chunk);
+                    });
+                } catch (error) {
+                    retries--;
+                    console.warn(`读取块 ${currentChunk} 失败，剩余重试次数: ${retries}`, error);
+                    
+                    if (retries === 0) {
+                        throw new Error(`分块读取失败 (块 ${currentChunk}/${totalChunks}): ${error.message}`);
+                    }
+                    
+                    // 等待一下再重试
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+            }
+            
+            if (buffer) {
+                chunks.push(new Uint8Array(buffer));
+                offset = end;
+                
+                // 释放一下线程，避免阻塞UI
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
         }
         
+        console.log(`文件读取完成: ${chunks.length} 个块`);
         return chunks;
     },
 
